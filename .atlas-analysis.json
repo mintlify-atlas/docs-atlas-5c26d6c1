@@ -1,0 +1,97 @@
+{
+  "projectType": "saas",
+  "projectName": "Mis Compras",
+  "projectDescription": "A regional e-commerce marketplace platform where users can buy and sell products with integrated user management and order processing",
+  "theme": "almond",
+  "primaryColor": "#3b82f6",
+  "lightColor": "#dbeafe",
+  "darkColor": "#1e40af",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart", "installation"]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/user-authentication",
+              "features/product-management",
+              "features/shopping-cart",
+              "features/order-processing"
+            ]
+          },
+          {
+            "group": "For Sellers",
+            "pages": [
+              "sellers/getting-started",
+              "sellers/publishing-products",
+              "sellers/managing-listings",
+              "sellers/seller-profile"
+            ]
+          },
+          {
+            "group": "For Buyers",
+            "pages": [
+              "buyers/browsing-products",
+              "buyers/shopping-cart",
+              "buyers/checkout-process",
+              "buyers/order-tracking"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/database-setup",
+              "configuration/environment-variables",
+              "configuration/php-backend",
+              "configuration/nodejs-backend"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": ["api/overview", "api/authentication"]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/users",
+              "api/products",
+              "api/orders",
+              "api/cart"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "User registration and authentication with secure password hashing",
+    "Product publishing and management for sellers",
+    "Shopping cart functionality with real-time updates",
+    "Order processing and tracking system",
+    "User profile management with seller statistics",
+    "Category-based product browsing",
+    "Responsive design with modern UI components"
+  ],
+  "publicApiSurface": [
+    "POST /api/usuarios - User registration and management",
+    "GET /api/productos - Retrieve product listings",
+    "POST /api/productos - Create new product",
+    "GET /api/pedidos - Retrieve orders",
+    "POST /api/pedidos - Create new order",
+    "POST /php/registro.php - User registration endpoint",
+    "POST /php/login.php - User authentication",
+    "GET /php/mis_productos.php - Get seller's products",
+    "POST /php/publicar_producto.php - Publish new product",
+    "DELETE /php/eliminar_producto.php - Delete product"
+  ]
+}
