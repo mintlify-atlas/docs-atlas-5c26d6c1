@@ -585,3 +585,106 @@ Delete a product from the marketplace.
 <Warning>
   Deleting a product is permanent and cannot be undone. Ensure you have proper authorization checks in place.
 </Warning>
+
+## Get Featured Products by Category
+
+<RequestExample>
+```bash GET /php/obtener_destacados_por_categoria.php
+curl -X GET "https://api.miscompras.com/php/obtener_destacados_por_categoria.php"
+```
+</RequestExample>
+
+Retrieves the top 3 most recent products for each category.
+
+### Response
+
+<ResponseField name="exito" type="boolean">
+  Request success status
+</ResponseField>
+
+<ResponseField name="categorias" type="array">
+  Array of category objects with featured products
+  <Expandable title="category object">
+    <ResponseField name="id_categoria" type="integer">
+      Category ID
+    </ResponseField>
+    <ResponseField name="categoria" type="string">
+      Category name
+    </ResponseField>
+    <ResponseField name="productos" type="array">
+      Array of up to 3 featured products from this category
+      <Expandable title="product object">
+        <ResponseField name="id_producto" type="integer">
+          Product ID
+        </ResponseField>
+        <ResponseField name="nombre" type="string">
+          Product name
+        </ResponseField>
+        <ResponseField name="descripcion" type="string">
+          Product description
+        </ResponseField>
+        <ResponseField name="precio" type="decimal">
+          Product price
+        </ResponseField>
+        <ResponseField name="imagen" type="string">
+          Product image filename
+        </ResponseField>
+        <ResponseField name="id_vendedor" type="integer">
+          Seller's user ID
+        </ResponseField>
+        <ResponseField name="vendedor" type="string">
+          Seller's name
+        </ResponseField>
+        <ResponseField name="fecha_publicacion" type="datetime">
+          Publication date
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<CodeGroup>
+```json Success Response
+{
+  "exito": true,
+  "categorias": [
+    {
+      "id_categoria": 2,
+      "categoria": "Laptops",
+      "productos": [
+        {
+          "id_producto": 2,
+          "nombre": "MacBook Pro M3",
+          "descripcion": "Chip M3, pantalla Retina, 16GB RAM, SSD 512GB",
+          "precio": "1599.99",
+          "imagen": "macbook.jpg",
+          "id_vendedor": null,
+          "vendedor": null,
+          "fecha_publicacion": "2025-12-26 12:04:08"
+        }
+      ]
+    },
+    {
+      "id_categoria": 3,
+      "categoria": "Smartphones",
+      "productos": [
+        {
+          "id_producto": 1,
+          "nombre": "iPhone 15 Pro",
+          "descripcion": "Chip A17 Pro, cámara de 48MP, titanio",
+          "precio": "999.99",
+          "imagen": "iphone15.jpg",
+          "id_vendedor": null,
+          "vendedor": null,
+          "fecha_publicacion": "2025-12-26 12:04:08"
+        }
+      ]
+    }
+  ]
+}
+```
+</CodeGroup>
+
+<Note>
+  This endpoint is useful for homepage displays showing featured products from each category. Products are ordered by most recent publication date within each category.
+</Note>

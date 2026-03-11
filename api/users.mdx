@@ -295,3 +295,121 @@ Alternative Node.js-based registration endpoint.
 <Warning>
   Ensure you send the request with `Content-Type: application/json` header for the Node.js endpoint.
 </Warning>
+
+---
+
+## Get Seller Profile
+
+<RequestExample>
+```bash GET /php/obtener_vendedor.php
+curl -X GET "https://api.miscompras.com/php/obtener_vendedor.php?id=17"
+```
+</RequestExample>
+
+Retrieves detailed seller profile information including ratings and verification status.
+
+### Parameters
+
+<ParamField query="id" type="integer" required>
+  Seller's user ID
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean">
+  Request success status
+</ResponseField>
+
+<ResponseField name="vendedor" type="object">
+  Seller profile information
+  <Expandable title="vendedor object">
+    <ResponseField name="id_usuario" type="integer">
+      Seller's user ID
+    </ResponseField>
+    <ResponseField name="nombre" type="string">
+      Seller's name
+    </ResponseField>
+    <ResponseField name="email" type="string">
+      Seller's email address
+    </ResponseField>
+    <ResponseField name="fecha_registro" type="datetime">
+      Registration date
+    </ResponseField>
+    <ResponseField name="descripcion" type="string">
+      Seller profile description
+    </ResponseField>
+    <ResponseField name="imagen" type="string">
+      Seller profile image
+    </ResponseField>
+    <ResponseField name="telefono" type="string">
+      Seller contact phone
+    </ResponseField>
+    <ResponseField name="ubicacion" type="string">
+      Seller location
+    </ResponseField>
+    <ResponseField name="politica_envios" type="string">
+      Shipping policy details
+    </ResponseField>
+    <ResponseField name="garantia" type="string">
+      Warranty policy details
+    </ResponseField>
+    <ResponseField name="metodos_pago" type="string">
+      Accepted payment methods
+    </ResponseField>
+    <ResponseField name="atencion_cliente" type="string">
+      Customer service information
+    </ResponseField>
+    <ResponseField name="verificado" type="boolean">
+      Whether the seller is verified
+    </ResponseField>
+    <ResponseField name="rating" type="decimal">
+      Average seller rating (0-5)
+    </ResponseField>
+    <ResponseField name="valoraciones" type="integer">
+      Number of ratings received
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<CodeGroup>
+```json Success Response
+{
+  "success": true,
+  "vendedor": {
+    "id_usuario": 17,
+    "nombre": "frank",
+    "email": "fm3949461@gmail.com",
+    "fecha_registro": "2025-11-12 00:35:50",
+    "descripcion": "Vendedor confiable de productos tecnológicos",
+    "imagen": "perfil_17.jpg",
+    "telefono": "+57 300 1234567",
+    "ubicacion": "Bogotá, Colombia",
+    "politica_envios": "Envíos a todo el país",
+    "garantia": "30 días de garantía en todos los productos",
+    "metodos_pago": "Efectivo, Tarjeta, Transferencia",
+    "atencion_cliente": "Lunes a Viernes 9am - 6pm",
+    "verificado": 1,
+    "rating": "4.5",
+    "valoraciones": 12
+  }
+}
+```
+
+```json Error - Seller Not Found
+{
+  "success": false,
+  "message": "Vendedor no encontrado"
+}
+```
+
+```json Error - Missing ID
+{
+  "success": false,
+  "message": "ID de vendedor no especificado"
+}
+```
+</CodeGroup>
+
+<Warning>
+  This endpoint requires the `usuario_vendedor` and `valoraciones` tables which are not included in the base database schema. You will need to create these tables before using this endpoint. The endpoint code exists in the source but the required database tables must be added manually.
+</Warning>
