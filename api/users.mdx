@@ -1,0 +1,297 @@
+---
+title: 'Users API'
+description: 'API endpoints for user registration, authentication, and profile management'
+---
+
+## Register User
+
+<RequestExample>
+```bash POST /php/registro.php
+curl -X POST https://api.miscompras.com/php/registro.php \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "nombre=Juan Pérez" \
+  -d "email=juan@example.com" \
+  -d "contrasena=securePassword123"
+```
+</RequestExample>
+
+Register a new user account in the Mis Compras platform.
+
+### Request Parameters
+
+<ParamField body="nombre" type="string" required>
+  User's full name
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  User's email address. Must be unique in the system.
+</ParamField>
+
+<ParamField body="contrasena" type="string" required>
+  User's password. Will be hashed using bcrypt before storage.
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean">
+  Indicates whether the registration was successful
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Human-readable message about the registration result
+</ResponseField>
+
+<CodeGroup>
+```json Success Response
+{
+  "success": true,
+  "message": "🎉 ¡Registro exitoso!"
+}
+```
+
+```json Error - Duplicate Email
+{
+  "success": false,
+  "message": "⚠️ Este correo ya está registrado."
+}
+```
+
+```json Error - Missing Fields
+{
+  "success": false,
+  "message": "⚠️ Faltan campos."
+}
+```
+</CodeGroup>
+
+<Note>
+  The password is automatically hashed using `PASSWORD_DEFAULT` (bcrypt) before being stored in the database.
+</Note>
+
+---
+
+## Login User
+
+<RequestExample>
+```bash POST /php/login.php
+curl -X POST https://api.miscompras.com/php/login.php \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "email=juan@example.com" \
+  -d "contrasena=securePassword123"
+```
+</RequestExample>
+
+Authenticate a user and create a session.
+
+### Request Parameters
+
+<ParamField body="email" type="string" required>
+  User's registered email address
+</ParamField>
+
+<ParamField body="contrasena" type="string" required>
+  User's password
+</ParamField>
+
+### Response
+
+<ResponseField name="éxito" type="boolean">
+  Indicates whether the login was successful
+</ResponseField>
+
+<ResponseField name="mensaje" type="string">
+  Human-readable message about the login result
+</ResponseField>
+
+<ResponseField name="usuario" type="object">
+  User information (only returned on successful login)
+  <Expandable title="properties">
+    <ResponseField name="id" type="integer">
+      User's unique identifier
+    </ResponseField>
+    <ResponseField name="nombre" type="string">
+      User's full name
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<CodeGroup>
+```json Success Response
+{
+  "éxito": true,
+  "mensaje": "Inicio de sesión exitoso",
+  "usuario": {
+    "id": 1,
+    "nombre": "Juan Pérez"
+  }
+}
+```
+
+```json Error - Invalid Password
+{
+  "éxito": false,
+  "mensaje": "Contraseña incorrecta."
+}
+```
+
+```json Error - User Not Found
+{
+  "éxito": false,
+  "mensaje": "Correo no registrado."
+}
+```
+
+```json Error - Missing Fields
+{
+  "éxito": false,
+  "mensaje": "Faltan campos."
+}
+```
+</CodeGroup>
+
+<Note>
+  A successful login creates a PHP session with `id_usuario` and `nombre` stored in `$_SESSION`.
+</Note>
+
+---
+
+## Get User Details
+
+<RequestExample>
+```bash GET /php/obtener_usuario.php
+curl -X GET "https://api.miscompras.com/php/obtener_usuario.php?id=1"
+```
+</RequestExample>
+
+Retrieve detailed information about a specific user.
+
+### Query Parameters
+
+<ParamField query="id" type="integer" required>
+  The unique identifier of the user to retrieve
+</ParamField>
+
+### Response
+
+<ResponseField name="exito" type="boolean">
+  Indicates whether the request was successful
+</ResponseField>
+
+<ResponseField name="mensaje" type="string">
+  Error message (only present on failure)
+</ResponseField>
+
+<ResponseField name="usuario" type="object">
+  User information (only present on success)
+  <Expandable title="properties">
+    <ResponseField name="id_usuario" type="integer">
+      User's unique identifier
+    </ResponseField>
+    <ResponseField name="nombre" type="string">
+      User's full name
+    </ResponseField>
+    <ResponseField name="email" type="string">
+      User's email address
+    </ResponseField>
+    <ResponseField name="fecha_registro" type="string">
+      Registration date in DD/MM/YYYY format
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<CodeGroup>
+```json Success Response
+{
+  "exito": true,
+  "usuario": {
+    "id_usuario": 1,
+    "nombre": "Juan Pérez",
+    "email": "juan@example.com",
+    "fecha_registro": "15/01/2024"
+  }
+}
+```
+
+```json Error - User Not Found
+{
+  "exito": false,
+  "mensaje": "Usuario no encontrado."
+}
+```
+
+```json Error - Missing ID
+{
+  "exito": false,
+  "mensaje": "ID de usuario no proporcionado."
+}
+```
+</CodeGroup>
+
+---
+
+## Register User (Node.js)
+
+<RequestExample>
+```bash POST /api/usuarios/registro
+curl -X POST https://api.miscompras.com/api/usuarios/registro \
+  -H "Content-Type: application/json" \
+  -d '{
+    "nombre": "María García",
+    "correo": "maria@example.com",
+    "contraseña": "securePass456"
+  }'
+```
+</RequestExample>
+
+Alternative Node.js-based registration endpoint.
+
+<Note>
+  This endpoint is part of the Express.js backend located in `bakend/routes/usuarios.js`.
+</Note>
+
+### Request Body
+
+<ParamField body="nombre" type="string" required>
+  User's full name
+</ParamField>
+
+<ParamField body="correo" type="string" required>
+  User's email address
+</ParamField>
+
+<ParamField body="contraseña" type="string" required>
+  User's password (will be hashed with bcrypt)
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean">
+  Indicates whether the registration was successful
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Human-readable success message
+</ResponseField>
+
+<ResponseField name="error" type="string">
+  Error message (only present on failure)
+</ResponseField>
+
+<CodeGroup>
+```json Success Response
+{
+  "success": true,
+  "message": "Usuario registrado con éxito"
+}
+```
+
+```json Error Response
+{
+  "error": "Error al registrar usuario"
+}
+```
+</CodeGroup>
+
+<Warning>
+  Ensure you send the request with `Content-Type: application/json` header for the Node.js endpoint.
+</Warning>

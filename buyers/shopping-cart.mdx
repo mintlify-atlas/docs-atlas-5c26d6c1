@@ -1,0 +1,343 @@
+---
+title: 'Shopping Cart'
+description: 'Manage your shopping cart and prepare items for checkout'
+icon: 'cart-shopping'
+---
+
+## Overview
+
+The Mis Compras shopping cart system allows you to collect multiple products before completing your purchase. Your cart is stored locally in your browser, so items persist even if you navigate away or close the tab.
+
+## Adding Items to Cart
+
+### From Product Pages
+
+On any product detail page (`producto.html`), you'll find action buttons to add items to your cart.
+
+<Steps>
+  <Step title="View Product Details">
+    Navigate to a product page by clicking "Ver" or "Ver más" on any product card
+  </Step>
+  
+  <Step title="Click Add to Cart">
+    Click the red "Agregar al carrito" (Add to Cart) button
+  </Step>
+  
+  <Step title="Confirmation">
+    The button text changes to "Añadido ✓" for 900ms to confirm the action
+  </Step>
+</Steps>
+
+### Quick Add from Category Pages
+
+You can also add products directly from category listing pages using the "Agregar al carrito" button on product cards.
+
+```javascript
+// Cart button implementation from carrito.js
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.agregar-carrito');
+  if (!btn) return;
+  
+  const { id, nombre, precio, imagen } = btn.dataset;
+  window.carrito.addItem({ id, nombre, precio, imagen });
+  btn.textContent = 'Añadido ✓';
+  setTimeout(() => (btn.textContent = 'Agregar al Carrito'), 900);
+});
+```
+
+<Note>
+Items added to your cart include: product ID, name, price, image URL, quantity, and calculated subtotal.
+</Note>
+
+## Viewing Your Cart
+
+### Accessing the Cart Page
+
+Navigate to your shopping cart by clicking "Carrito" in the main navigation menu, which takes you to `carrito de compras.html`.
+
+### Cart Display
+
+Your cart page shows:
+
+<Card title="Cart Item Information" icon="list">
+  - **Product Image** - Visual reference with error handling
+  - **Product Name** - Full product title
+  - **Unit Price** - Individual item price (`$XX.XX`)
+  - **Quantity** - Number of items added
+  - **Subtotal** - Calculated as `quantity × price`
+  - **Remove Button** - × icon to delete item
+</Card>
+
+### Cart Layout
+
+```html
+<div class="carrito-item">
+  <img class="carrito-imagen" src="[imagen]" alt="[nombre]">
+  <div class="carrito-info">
+    <h3>[Producto]</h3>
+    <p>$[precio]</p>
+    <p>Cantidad: <span class="cantidad">[X]</span></p>
+    <p>Subtotal: $[subtotal]</p>
+  </div>
+  <div class="carrito-acciones">
+    <button class="carrito-eliminar" data-id="[id]">&times;</button>
+  </div>
+</div>
+```
+
+## Cart Storage System
+
+### LocalStorage Implementation
+
+The cart uses browser localStorage for persistence with the key `miTienda_carrito_v1`:
+
+```javascript
+// Cart storage structure
+const STORAGE_KEY = 'miTienda_carrito_v1';
+
+// Example cart data
+[
+  {
+    "id": "1",
+    "nombre": "iPhone 15 Pro",
+    "precio": 999,
+    "imagen": "imagenes/ipone15.jpg",
+    "cantidad": 2,
+    "subtotal": 1998
+  }
+]
+```
+
+### Cart Data Management
+
+The cart system (`carrito.js`) provides a global API:
+
+<CodeGroup>
+```javascript Add Item
+window.carrito.addItem({
+  id: '1',
+  nombre: 'iPhone 15 Pro',
+  precio: 999,
+  imagen: 'imagenes/ipone15.jpg'
+});
+```
+
+```javascript Get Items
+const items = window.carrito.getItems();
+```
+
+```javascript Get Total
+const total = window.carrito.getTotal(); // Returns "1998.00"
+```
+
+```javascript Remove Item
+window.carrito.removeItem('1');
+```
+
+```javascript Clear Cart
+window.carrito.clear();
+```
+</CodeGroup>
+
+## Managing Cart Items
+
+### Updating Quantities
+
+When you add the same product multiple times, the cart automatically:
+
+1. **Detects duplicate** - Searches for existing item by ID
+2. **Increments quantity** - Adds 1 to the existing quantity
+3. **Recalculates subtotal** - Updates `subtotal = quantity × price`
+4. **Saves changes** - Persists to localStorage
+
+```javascript
+// Quantity management in carrito.js:70-78
+if (idx > -1) {
+  cart[idx].cantidad += 1;
+  cart[idx].subtotal = +(cart[idx].cantidad * cart[idx].precio).toFixed(2);
+} else {
+  cart.push({
+    id: String(product.id),
+    nombre: product.nombre,
+    // ... other fields
+  });
+}
+```
+
+<Info>
+Currently, quantities automatically increment by 1 with each "Add to Cart" action. To adjust quantities, you need to remove and re-add items.
+</Info>
+
+### Removing Items
+
+<Steps>
+  <Step title="Click Remove Button">
+    Click the × button on any cart item
+  </Step>
+  
+  <Step title="Confirm Deletion">
+    A browser confirmation dialog appears: "¿Eliminar este producto del carrito?"
+  </Step>
+  
+  <Step title="Item Removed">
+    Upon confirmation, the item is removed and the cart refreshes automatically
+  </Step>
+</Steps>
+
+```javascript
+// Remove item implementation from carrito.js:177-188
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.carrito-eliminar');
+  if (!btn) return;
+  
+  const id = btn.dataset.id;
+  if (confirm('¿Eliminar este producto del carrito?')) {
+    window.carrito.removeItem(id);
+  }
+});
+```
+
+## Cart Totals
+
+### Price Calculation
+
+The cart automatically calculates your total:
+
+- **Item Subtotals** - Each item shows `quantity × unit price`
+- **Cart Total** - Sum of all subtotals displayed at bottom
+- **Formatted Display** - All prices shown as `$X,XXX.XX`
+
+```javascript
+// Total calculation from carrito.js:65-67
+getTotal() {
+  return getCart().reduce((sum, i) => sum + i.subtotal, 0).toFixed(2);
+}
+```
+
+### Total Display
+
+The cart footer shows:
+
+```html
+<div class="carrito-total">
+  <p>Total: <span>$1,998.00</span></p>
+  <button class="carrito-btn">Finalizar Compra</button>
+</div>
+```
+
+## Empty Cart State
+
+When your cart is empty, you'll see:
+
+```html
+<p>Tu carrito está vacío.</p>
+```
+
+And the total displays: `$0.00`
+
+<Note>
+The cart page automatically renders on page load via the `renderCart()` function in `carrito.js:143-175`.
+</Note>
+
+## Cart Persistence
+
+### Session Continuity
+
+Your cart data persists across:
+- **Page Navigation** - Items remain when browsing the site
+- **Browser Refresh** - Cart survives page reloads
+- **Tab Closure** - Items saved until browser data is cleared
+
+### Data Cleanup
+
+Your cart is automatically cleared when:
+- You complete a successful checkout
+- You manually clear browser localStorage
+- You call `window.carrito.clear()`
+
+<Warning>
+If you clear your browser's localStorage or cookies, your cart will be emptied. Make sure to complete purchases before clearing browser data.
+</Warning>
+
+## Cart Limitations
+
+### Current Constraints
+
+<Card title="Quantity Management" icon="triangle-exclamation">
+  - No manual quantity input field
+  - Must add items multiple times to increase quantity
+  - To reduce quantity, remove item and re-add desired number of times
+</Card>
+
+<Card title="Stock Validation" icon="triangle-exclamation">
+  - No real-time stock checking
+  - Inventory validation happens at checkout
+  - May see stock errors during final purchase
+</Card>
+
+## Best Practices
+
+<Steps>
+  <Step title="Review Before Checkout">
+    Always review your cart items, quantities, and total before proceeding to checkout
+  </Step>
+  
+  <Step title="Check Sellers">
+    Note which sellers you're purchasing from, as orders may be fulfilled separately
+  </Step>
+  
+  <Step title="Remove Unwanted Items">
+    Clean up your cart periodically to avoid confusion during checkout
+  </Step>
+  
+  <Step title="Complete Purchase Promptly">
+    Items aren't reserved while in your cart - complete checkout to secure your order
+  </Step>
+</Steps>
+
+## Technical Details
+
+### Error Handling
+
+The cart system includes robust error handling:
+
+```javascript
+function getCart() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  try {
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    console.error('Error parseando carrito:', e);
+    return [];
+  }
+}
+```
+
+### Price Parsing
+
+Prices are normalized to handle various formats:
+
+```javascript
+function parsePrice(v) {
+  const n = Number(String(v).replace(/[^0-9.-]+/g, ''));
+  return isNaN(n) ? 0 : n;
+}
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Checkout Process" icon="credit-card" href="/buyers/checkout-process">
+    Complete your purchase
+  </Card>
+  
+  <Card title="Order Tracking" icon="truck" href="/buyers/order-tracking">
+    Track your orders after purchase
+  </Card>
+</CardGroup>
+
+## Related Resources
+
+- See `carrito.js:1-196` for complete cart implementation
+- View `carrito de compras.html` for cart page structure
+- Check `carrito diseño.css` for cart styling

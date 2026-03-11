@@ -1,0 +1,587 @@
+---
+title: 'Products API'
+description: 'API endpoints for product management, search, and categorization'
+---
+
+## Get All Products
+
+<RequestExample>
+```bash GET /api/productos
+curl -X GET "https://api.miscompras.com/api/productos"
+```
+</RequestExample>
+
+Retrieve all products from the marketplace.
+
+### Response
+
+Returns an array of product objects.
+
+<ResponseField name="products" type="array">
+  Array of product objects
+  <Expandable title="product object">
+    <ResponseField name="id_producto" type="integer">
+      Unique product identifier
+    </ResponseField>
+    <ResponseField name="nombre" type="string">
+      Product name
+    </ResponseField>
+    <ResponseField name="descripcion" type="string">
+      Product description
+    </ResponseField>
+    <ResponseField name="precio" type="decimal">
+      Product price
+    </ResponseField>
+    <ResponseField name="imagen" type="string">
+      Product image filename
+    </ResponseField>
+    <ResponseField name="id_vendedor" type="integer">
+      Seller's user ID
+    </ResponseField>
+    <ResponseField name="id_categoria" type="integer">
+      Category ID
+    </ResponseField>
+    <ResponseField name="stock" type="integer">
+      Available stock quantity
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<CodeGroup>
+```json Success Response
+[
+  {
+    "id_producto": 1,
+    "nombre": "iPhone 15 Pro",
+    "descripcion": "Latest Apple smartphone with A17 Pro chip",
+    "precio": 999.99,
+    "imagen": "1704123456_abc123def456.jpg",
+    "id_vendedor": 5,
+    "id_categoria": 1,
+    "stock": 10
+  },
+  {
+    "id_producto": 2,
+    "nombre": "Samsung Galaxy S24",
+    "descripcion": "Premium Android smartphone",
+    "precio": 849.99,
+    "imagen": "1704123789_def789ghi012.jpg",
+    "id_vendedor": 3,
+    "id_categoria": 1,
+    "stock": 15
+  }
+]
+```
+
+```json Error Response
+{
+  "error": "Error al obtener productos"
+}
+```
+</CodeGroup>
+
+---
+
+## Get Product by ID
+
+<RequestExample>
+```bash GET /php/obtener_producto.php
+curl -X GET "https://api.miscompras.com/php/obtener_producto.php?id=1"
+```
+</RequestExample>
+
+Retrieve detailed information about a specific product.
+
+### Query Parameters
+
+<ParamField query="id" type="integer" required>
+  The unique identifier of the product
+</ParamField>
+
+### Response
+
+<ResponseField name="exito" type="boolean">
+  Indicates whether the product was found
+</ResponseField>
+
+<ResponseField name="producto" type="object">
+  Product information (only present when found)
+  <Expandable title="properties">
+    <ResponseField name="id_producto" type="integer">
+      Product's unique identifier
+    </ResponseField>
+    <ResponseField name="nombre" type="string">
+      Product name
+    </ResponseField>
+    <ResponseField name="precio" type="decimal">
+      Product price
+    </ResponseField>
+    <ResponseField name="descripcion" type="string">
+      Product description
+    </ResponseField>
+    <ResponseField name="imagen" type="string">
+      Product image filename
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<CodeGroup>
+```json Success Response
+{
+  "exito": true,
+  "producto": {
+    "id_producto": 1,
+    "nombre": "iPhone 15 Pro",
+    "precio": 999.99,
+    "descripcion": "Latest Apple smartphone with A17 Pro chip",
+    "imagen": "1704123456_abc123def456.jpg"
+  }
+}
+```
+
+```json Error - Not Found
+{
+  "exito": false
+}
+```
+</CodeGroup>
+
+---
+
+## Search Products
+
+<RequestExample>
+```bash GET /php/buscar_productos.php
+curl -X GET "https://api.miscompras.com/php/buscar_productos.php?q=iphone"
+```
+</RequestExample>
+
+Search for products by name, description, or price.
+
+### Query Parameters
+
+<ParamField query="q" type="string" required>
+  Search term to match against product name, description, or price
+</ParamField>
+
+### Response
+
+<ResponseField name="exito" type="boolean">
+  Indicates whether the search was successful
+</ResponseField>
+
+<ResponseField name="productos" type="array">
+  Array of matching products
+  <Expandable title="product object">
+    <ResponseField name="id_producto" type="integer">
+      Product ID
+    </ResponseField>
+    <ResponseField name="nombre" type="string">
+      Product name
+    </ResponseField>
+    <ResponseField name="precio" type="decimal">
+      Product price
+    </ResponseField>
+    <ResponseField name="imagen" type="string">
+      Product image filename
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<CodeGroup>
+```json Success Response
+{
+  "exito": true,
+  "productos": [
+    {
+      "id_producto": 1,
+      "nombre": "iPhone 15 Pro",
+      "precio": 999.99,
+      "imagen": "1704123456_abc123def456.jpg"
+    },
+    {
+      "id_producto": 5,
+      "nombre": "iPhone 14",
+      "precio": 799.99,
+      "imagen": "1704123999_xyz789abc123.jpg"
+    }
+  ]
+}
+```
+
+```json Empty Search
+{
+  "exito": false,
+  "productos": []
+}
+```
+</CodeGroup>
+
+<Note>
+  The search uses SQL `LIKE` matching and searches across product name, description, and price fields.
+</Note>
+
+---
+
+## Get Products by Category
+
+<RequestExample>
+```bash GET /php/obtener_productos_por_categoria.php
+curl -X GET "https://api.miscompras.com/php/obtener_productos_por_categoria.php"
+```
+</RequestExample>
+
+Retrieve all products grouped by category.
+
+### Response
+
+<ResponseField name="exito" type="boolean">
+  Indicates success
+</ResponseField>
+
+<ResponseField name="categorias" type="array">
+  Array of category groups
+  <Expandable title="category object">
+    <ResponseField name="categoria" type="string">
+      Category name (or "Sin categoría" for uncategorized)
+    </ResponseField>
+    <ResponseField name="productos" type="array">
+      Array of products in this category
+      <Expandable title="product object">
+        <ResponseField name="id_producto" type="integer">
+          Product ID
+        </ResponseField>
+        <ResponseField name="nombre" type="string">
+          Product name
+        </ResponseField>
+        <ResponseField name="descripcion" type="string">
+          Product description
+        </ResponseField>
+        <ResponseField name="precio" type="decimal">
+          Product price
+        </ResponseField>
+        <ResponseField name="imagen" type="string">
+          Image filename
+        </ResponseField>
+        <ResponseField name="id_vendedor" type="integer">
+          Seller's user ID
+        </ResponseField>
+        <ResponseField name="vendedor" type="string">
+          Seller's name
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<CodeGroup>
+```json Success Response
+{
+  "exito": true,
+  "categorias": [
+    {
+      "categoria": "Electrónicos",
+      "productos": [
+        {
+          "id_producto": 1,
+          "nombre": "iPhone 15 Pro",
+          "descripcion": "Latest Apple smartphone",
+          "precio": 999.99,
+          "imagen": "1704123456_abc123def456.jpg",
+          "id_vendedor": 5,
+          "vendedor": "TechStore"
+        }
+      ]
+    },
+    {
+      "categoria": "Hogar",
+      "productos": [
+        {
+          "id_producto": 10,
+          "nombre": "Aspiradora Robot",
+          "descripcion": "Robot vacuum cleaner",
+          "precio": 299.99,
+          "imagen": "1704124000_robot123.jpg",
+          "id_vendedor": 8,
+          "vendedor": "HomeGoods"
+        }
+      ]
+    }
+  ]
+}
+```
+</CodeGroup>
+
+---
+
+## Get Categories
+
+<RequestExample>
+```bash GET /php/obtener_categorias.php
+curl -X GET "https://api.miscompras.com/php/obtener_categorias.php"
+```
+</RequestExample>
+
+Retrieve all available product categories.
+
+### Response
+
+<ResponseField name="exito" type="boolean">
+  Indicates success
+</ResponseField>
+
+<ResponseField name="categorias" type="array">
+  Array of category objects
+  <Expandable title="category object">
+    <ResponseField name="id_categoria" type="integer">
+      Category ID
+    </ResponseField>
+    <ResponseField name="nombre" type="string">
+      Category name
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+<CodeGroup>
+```json Success Response
+{
+  "exito": true,
+  "categorias": [
+    {
+      "id_categoria": 1,
+      "nombre": "Electrónicos"
+    },
+    {
+      "id_categoria": 2,
+      "nombre": "Hogar"
+    },
+    {
+      "id_categoria": 3,
+      "nombre": "Deportes"
+    }
+  ]
+}
+```
+</CodeGroup>
+
+---
+
+## Create Product
+
+<RequestExample>
+```bash POST /php/vender.php
+curl -X POST https://api.miscompras.com/php/vender.php \
+  -H "Content-Type: multipart/form-data" \
+  -F "nombre=Laptop HP Pavilion" \
+  -F "descripcion=15.6 inch, 16GB RAM, 512GB SSD" \
+  -F "precio=799.99" \
+  -F "categoria=1" \
+  -F "id_vendedor=5" \
+  -F "imagen=@laptop.jpg"
+```
+</RequestExample>
+
+Create a new product listing. Requires an active session or seller ID.
+
+### Request Parameters
+
+<ParamField body="nombre" type="string" required>
+  Product name
+</ParamField>
+
+<ParamField body="descripcion" type="string" required>
+  Product description
+</ParamField>
+
+<ParamField body="precio" type="decimal" required>
+  Product price
+</ParamField>
+
+<ParamField body="categoria" type="integer">
+  Category ID (optional, can be null)
+</ParamField>
+
+<ParamField body="imagen" type="file" required>
+  Product image file (uploaded as multipart/form-data)
+</ParamField>
+
+<ParamField body="id_vendedor" type="integer">
+  Seller's user ID (can be obtained from session)
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean">
+  Indicates success
+</ResponseField>
+
+<ResponseField name="exito" type="boolean">
+  Alternative success indicator
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Result message
+</ResponseField>
+
+<ResponseField name="mensaje" type="string">
+  Alternative result message
+</ResponseField>
+
+<CodeGroup>
+```json Success Response
+{
+  "success": true,
+  "exito": true,
+  "message": "✅ Producto publicado correctamente.",
+  "mensaje": "Producto publicado correctamente."
+}
+```
+
+```json Error - No Session
+{
+  "success": false,
+  "exito": false,
+  "message": "No hay sesión activa. Inicia sesión para publicar.",
+  "mensaje": "No hay sesión activa. Inicia sesión para publicar."
+}
+```
+
+```json Error - Missing Fields
+{
+  "success": false,
+  "exito": false,
+  "message": "⚠️ Todos los campos son obligatorios.",
+  "mensaje": "Todos los campos son obligatorios."
+}
+```
+</CodeGroup>
+
+<Warning>
+  The image is stored with a unique filename using timestamp and random bytes to prevent collisions.
+</Warning>
+
+---
+
+## Update Product
+
+<RequestExample>
+```bash POST /php/actualizar_producto.php
+curl -X POST https://api.miscompras.com/php/actualizar_producto.php \
+  -H "Content-Type: multipart/form-data" \
+  -F "id_producto=1" \
+  -F "nombre=iPhone 15 Pro Max" \
+  -F "precio=1099.99" \
+  -F "descripcion=Updated description" \
+  -F "imagen=@new_image.jpg"
+```
+</RequestExample>
+
+Update an existing product. Image upload is optional.
+
+### Request Parameters
+
+<ParamField body="id_producto" type="integer" required>
+  ID of the product to update
+</ParamField>
+
+<ParamField body="nombre" type="string" required>
+  Updated product name
+</ParamField>
+
+<ParamField body="precio" type="decimal" required>
+  Updated price
+</ParamField>
+
+<ParamField body="descripcion" type="string" required>
+  Updated description
+</ParamField>
+
+<ParamField body="imagen" type="file">
+  New product image (optional - if not provided, keeps existing image)
+</ParamField>
+
+### Response
+
+<ResponseField name="exito" type="boolean">
+  Indicates success
+</ResponseField>
+
+<ResponseField name="mensaje" type="string">
+  Error message (only on failure)
+</ResponseField>
+
+<CodeGroup>
+```json Success Response
+{
+  "exito": true
+}
+```
+
+```json Error Response
+{
+  "exito": false,
+  "mensaje": "Error al actualizar"
+}
+```
+</CodeGroup>
+
+---
+
+## Delete Product
+
+<RequestExample>
+```bash POST /php/eliminar_producto.php
+curl -X POST https://api.miscompras.com/php/eliminar_producto.php \
+  -H "Content-Type: application/json" \
+  -d '{"id_producto": 1}'
+```
+</RequestExample>
+
+Delete a product from the marketplace.
+
+<Note>
+  This endpoint accepts the product ID via POST body (JSON), GET query parameter, or form data.
+</Note>
+
+### Request Parameters
+
+<ParamField body="id_producto" type="integer" required>
+  ID of the product to delete
+</ParamField>
+
+### Response
+
+<ResponseField name="exito" type="boolean">
+  Indicates success
+</ResponseField>
+
+<ResponseField name="mensaje" type="string">
+  Result message
+</ResponseField>
+
+<CodeGroup>
+```json Success Response
+{
+  "exito": true,
+  "mensaje": "Producto eliminado correctamente."
+}
+```
+
+```json Error - Invalid ID
+{
+  "exito": false,
+  "mensaje": "ID no proporcionado o inválido."
+}
+```
+
+```json Error - Delete Failed
+{
+  "exito": false,
+  "mensaje": "Error al eliminar el producto."
+}
+```
+</CodeGroup>
+
+<Warning>
+  Deleting a product is permanent and cannot be undone. Ensure you have proper authorization checks in place.
+</Warning>

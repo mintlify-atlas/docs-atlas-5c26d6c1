@@ -1,0 +1,490 @@
+---
+title: 'Authentication'
+description: 'User authentication and session management in Mis Compras'
+---
+
+## Overview
+
+Mis Compras implements a **dual authentication system** using both PHP session-based authentication and client-side localStorage for maintaining user state across the application.
+
+<Warning>
+  The platform uses PHP's native session management for server-side authentication, while the frontend relies on localStorage for persisting user data.
+</Warning>
+
+## Authentication Flow
+
+### Registration Flow
+
+Users can register through either the Node.js or PHP backend:
+
+<Steps>
+  <Step title="User submits registration form">
+    The client sends user credentials (name, email, password) to the backend
+  </Step>
+  <Step title="Password hashing">
+    The backend hashes the password using bcrypt (Node.js) or PASSWORD_DEFAULT (PHP)
+  </Step>
+  <Step title="Duplicate check">
+    The system verifies the email is not already registered
+  </Step>
+  <Step title="User creation">
+    A new user record is created in the database
+  </Step>
+  <Step title="Success response">
+    The client receives confirmation and can proceed to login
+  </Step>
+</Steps>
+
+### Login Flow
+
+<Steps>
+  <Step title="User submits credentials">
+    Email and password are sent to the PHP login endpoint
+  </Step>
+  <Step title="User lookup">
+    The system queries the database for the email
+  </Step>
+  <Step title="Password verification">
+    The password is verified against the stored hash
+  </Step>
+  <Step title="Session creation">
+    PHP creates a server-side session with user data
+  </Step>
+  <Step title="Client storage">
+    User information is stored in localStorage for client-side access
+  </Step>
+</Steps>
+
+## Registration Endpoints
+
+### PHP Registration
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST http://localhost/php/registro.php \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "nombre=John Doe&email=john@example.com&contrasena=securepass123"
+```
+
+```javascript JavaScript Fetch
+const formData = new FormData();
+formData.append('nombre', 'John Doe');
+formData.append('email', 'john@example.com');
+formData.append('contrasena', 'securepass123');
+
+const response = await fetch('http://localhost/php/registro.php', {
+  method: 'POST',
+  body: formData
+});
+
+const result = await response.json();
+```
+
+</CodeGroup>
+
+**Request Parameters**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `nombre` | string | Yes | User's full name |
+| `email` | string | Yes | User's email address |
+| `contrasena` | string | Yes | User's password (will be hashed) |
+
+**Success Response**
+
+```json
+{
+  "success": true,
+  "message": "🎉 ¡Registro exitoso!"
+}
+```
+
+**Error Responses**
+
+```json Missing Fields
+{
+  "success": false,
+  "message": "⚠️ Faltan campos."
+}
+```
+
+```json Duplicate Email
+{
+  "success": false,
+  "message": "⚠️ Este correo ya está registrado."
+}
+```
+
+```json Database Error
+{
+  "success": false,
+  "message": "❌ Error al registrar el usuario."
+}
+```
+
+### Node.js Registration
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST http://localhost:4000/api/usuarios/registro \
+  -H "Content-Type: application/json" \
+  -d '{"nombre":"John Doe","correo":"john@example.com","contraseña":"securepass123"}'
+```
+
+```javascript JavaScript Fetch
+const response = await fetch('http://localhost:4000/api/usuarios/registro', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json'
+  },
+  body: JSON.stringify({
+    nombre: 'John Doe',
+    correo: 'john@example.com',
+    contraseña: 'securepass123'
+  })
+});
+
+const result = await response.json();
+```
+
+</CodeGroup>
+
+**Request Body (JSON)**
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `nombre` | string | Yes | User's full name |
+| `correo` | string | Yes | User's email address |
+| `contraseña` | string | Yes | User's password |
+
+**Success Response**
+
+```json
+{
+  "success": true,
+  "message": "Usuario registrado con éxito"
+}
+```
+
+<Note>
+  Note the field name differences: PHP uses `email` and `contrasena`, while Node.js uses `correo` and `contraseña`.
+</Note>
+
+## Login Endpoint
+
+### PHP Login (Primary Method)
+
+```http
+POST /php/login.php
+```
+
+<CodeGroup>
+
+```bash cURL
+curl -X POST http://localhost/php/login.php \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "email=john@example.com&contrasena=securepass123"
+```
+
+```javascript JavaScript Fetch
+const formData = new FormData();
+formData.append('email', 'john@example.com');
+formData.append('contrasena', 'securepass123');
+
+const response = await fetch('http://localhost/php/login.php', {
+  method: 'POST',
+  body: formData
+});
+
+const result = await response.json();
+```
+
+</CodeGroup>
+
+**Request Parameters**
+
+| Parameter | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `email` | string | Yes | User's registered email |
+| `contrasena` | string | Yes | User's password |
+
+**Success Response**
+
+```json
+{
+  "éxito": true,
+  "mensaje": "Inicio de sesión exitoso",
+  "usuario": {
+    "id": 1,
+    "nombre": "John Doe"
+  }
+}
+```
+
+<Warning>
+  The PHP login endpoint uses Spanish field names (`éxito` instead of `success`). Ensure your frontend handles these correctly.
+</Warning>
+
+**Error Responses**
+
+```json Missing Fields
+{
+  "éxito": false,
+  "mensaje": "Faltan campos."
+}
+```
+
+```json Invalid Password
+{
+  "éxito": false,
+  "mensaje": "Contraseña incorrecta."
+}
+```
+
+```json User Not Found
+{
+  "éxito": false,
+  "mensaje": "Correo no registrado."
+}
+```
+
+## Session Management
+
+### Server-Side Sessions (PHP)
+
+When a user successfully logs in, PHP creates a server-side session:
+
+```php
+session_start();
+$_SESSION["id_usuario"] = $usuario["id_usuario"];
+$_SESSION["nombre"] = $usuario["nombre"];
+```
+
+**Session Data Stored:**
+
+- `id_usuario`: User's database ID
+- `nombre`: User's display name
+
+### Client-Side Storage (localStorage)
+
+The frontend should store user data in localStorage for persistence:
+
+```javascript
+// After successful login
+const loginData = await response.json();
+
+if (loginData.éxito) {
+  localStorage.setItem('userId', loginData.usuario.id);
+  localStorage.setItem('userName', loginData.usuario.nombre);
+  localStorage.setItem('isLoggedIn', 'true');
+}
+```
+
+**Recommended localStorage Keys:**
+
+| Key | Description | Example Value |
+|-----|-------------|---------------|
+| `userId` | User's database ID | `"1"` |
+| `userName` | User's display name | `"John Doe"` |
+| `isLoggedIn` | Login status flag | `"true"` |
+
+## Password Security
+
+### PHP Password Hashing
+
+The PHP backend uses PHP's native password hashing:
+
+```php
+// Hashing (during registration)
+$hash = password_hash($contrasena, PASSWORD_DEFAULT);
+
+// Verification (during login)
+if (password_verify($contrasena, $usuario["contrasena"])) {
+    // Password is correct
+}
+```
+
+- **Algorithm**: bcrypt (via PASSWORD_DEFAULT)
+- **Cost**: Default (currently 10)
+- **Salt**: Automatically generated
+
+### Node.js Password Hashing
+
+The Node.js backend uses bcrypt:
+
+```javascript
+// Hashing (during registration)
+const hash = await bcrypt.hash(contraseña, 10);
+
+// Stored in database
+await db.query(
+  "INSERT INTO usuarios (nombre, correo, contraseña) VALUES (?, ?, ?)",
+  [nombre, correo, hash]
+);
+```
+
+- **Algorithm**: bcrypt
+- **Salt Rounds**: 10
+- **Library**: `bcrypt` npm package
+
+<Note>
+  Both backends use bcrypt for password hashing, ensuring consistent security across the platform.
+</Note>
+
+## Authentication Best Practices
+
+### For Frontend Developers
+
+1. **Always use HTTPS in production** to prevent credential interception
+2. **Clear localStorage on logout** to prevent unauthorized access
+3. **Validate session before sensitive operations** by checking `isLoggedIn` flag
+4. **Handle session expiration gracefully** with appropriate error messages
+
+### For Backend Developers
+
+1. **Never log passwords** in console or error messages
+2. **Use prepared statements** for all database queries (already implemented)
+3. **Implement rate limiting** on login endpoints to prevent brute force attacks
+4. **Consider adding email verification** for new registrations
+5. **Add CSRF protection** for form submissions
+
+## Logout Implementation
+
+While there's no dedicated logout endpoint, implement logout as follows:
+
+### Frontend Logout
+
+```javascript
+function logout() {
+  // Clear all user data from localStorage
+  localStorage.removeItem('userId');
+  localStorage.removeItem('userName');
+  localStorage.removeItem('isLoggedIn');
+  
+  // Optionally clear entire localStorage
+  // localStorage.clear();
+  
+  // Redirect to login page
+  window.location.href = '/login.html';
+}
+```
+
+### Backend Session Cleanup (PHP)
+
+If you need to implement a PHP logout endpoint:
+
+```php
+<?php
+session_start();
+session_destroy();
+echo json_encode(["success" => true, "message" => "Sesión cerrada"]);
+?>
+```
+
+## Protected Routes
+
+To protect routes that require authentication:
+
+### Frontend Route Protection
+
+```javascript
+function checkAuth() {
+  const isLoggedIn = localStorage.getItem('isLoggedIn');
+  
+  if (!isLoggedIn || isLoggedIn !== 'true') {
+    // Redirect to login
+    window.location.href = '/login.html';
+    return false;
+  }
+  
+  return true;
+}
+
+// Call on protected pages
+checkAuth();
+```
+
+### Backend Route Protection (Node.js Example)
+
+```javascript
+// Middleware to check authentication
+function requireAuth(req, res, next) {
+  const userId = req.body.usuario_id || req.query.usuario_id;
+  
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      message: "Autenticación requerida"
+    });
+  }
+  
+  next();
+}
+
+// Use in routes
+router.post("/checkout", requireAuth, async (req, res) => {
+  // Handle checkout
+});
+```
+
+## Security Considerations
+
+<Warning>
+  **Current Security Limitations**
+  
+  - No JWT tokens implemented
+  - CORS allows all origins (`*`)
+  - No session timeout mechanism
+  - No account lockout after failed attempts
+  - localStorage is vulnerable to XSS attacks
+</Warning>
+
+### Recommended Improvements
+
+1. **Implement JWT tokens** for stateless authentication
+2. **Restrict CORS** to specific frontend domains
+3. **Add session timeouts** (e.g., 30 minutes of inactivity)
+4. **Rate limit login attempts** (e.g., 5 attempts per 15 minutes)
+5. **Use httpOnly cookies** instead of localStorage for sensitive data
+6. **Implement 2FA** for enhanced security
+
+## Troubleshooting
+
+### Common Issues
+
+**Issue: "Faltan campos" error even with all fields provided**
+
+- Verify you're using `application/x-www-form-urlencoded` for PHP endpoints
+- Check field names match exactly (case-sensitive)
+- Ensure the request method is POST
+
+**Issue: Session not persisting across requests**
+
+- Verify cookies are enabled in the browser
+- Check that `session_start()` is called at the beginning of PHP scripts
+- Ensure the session cookie domain is correctly set
+
+**Issue: Password verification always fails**
+
+- Confirm the password field name matches (`contrasena` vs `contraseña`)
+- Verify the stored hash is valid in the database
+- Check that the password wasn't accidentally hashed twice
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Products API" icon="box" href="/api/products">
+    Fetch and display product catalogs
+  </Card>
+  <Card title="Orders API" icon="cart-shopping" href="/api/orders">
+    Process authenticated checkout
+  </Card>
+  <Card title="Users API" icon="user" href="/api/users">
+    Manage user profiles
+  </Card>
+  <Card title="Configuration" icon="gear" href="/configuration/php-backend">
+    Configure authentication settings
+  </Card>
+</CardGroup>

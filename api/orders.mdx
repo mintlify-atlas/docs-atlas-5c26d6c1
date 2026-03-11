@@ -1,0 +1,273 @@
+---
+title: 'Orders API'
+description: 'API endpoints for order creation and checkout processing'
+---
+
+## Create Order (Checkout)
+
+<RequestExample>
+```bash POST /api/pedidos/checkout
+curl -X POST https://api.miscompras.com/api/pedidos/checkout \
+  -H "Content-Type: application/json" \
+  -d '{
+    "usuario_id": 5,
+    "items": [
+      {
+        "id": 1,
+        "cantidad": 2,
+        "precio": 999.99,
+        "subtotal": 1999.98
+      },
+      {
+        "id": 3,
+        "cantidad": 1,
+        "precio": 49.99,
+        "subtotal": 49.99
+      }
+    ],
+    "total": 2049.97,
+    "direccion": "123 Main St, City, Country"
+  }'
+```
+</RequestExample>
+
+Process a checkout and create a new order. This endpoint handles transaction creation, order details insertion, and stock updates atomically.
+
+### Request Body
+
+<ParamField body="usuario_id" type="integer">
+  ID of the user placing the order. Can be null for guest checkouts.
+</ParamField>
+
+<ParamField body="items" type="array" required>
+  Array of products being ordered
+  <Expandable title="item object">
+    <ParamField body="id" type="integer" required>
+      Product ID
+    </ParamField>
+    <ParamField body="cantidad" type="integer" required>
+      Quantity to order
+    </ParamField>
+    <ParamField body="precio" type="decimal" required>
+      Unit price of the product
+    </ParamField>
+    <ParamField body="subtotal" type="decimal" required>
+      Subtotal for this item (cantidad × precio)
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="total" type="decimal" required>
+  Total order amount
+</ParamField>
+
+<ParamField body="direccion" type="string">
+  Delivery address
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean">
+  Indicates whether the order was successfully created
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Human-readable result message
+</ResponseField>
+
+<ResponseField name="pedido_id" type="integer">
+  ID of the newly created order (only on success)
+</ResponseField>
+
+<CodeGroup>
+```json Success Response
+{
+  "success": true,
+  "message": "Pedido registrado con éxito",
+  "pedido_id": 42
+}
+```
+
+```json Error - Empty Cart
+{
+  "success": false,
+  "message": "El carrito está vacío."
+}
+```
+
+```json Error - Transaction Failed
+{
+  "success": false,
+  "message": "Error al registrar el pedido"
+}
+```
+</CodeGroup>
+
+<Note>
+  This endpoint uses database transactions to ensure data consistency. If any step fails (order creation, detail insertion, or stock update), the entire transaction is rolled back.
+</Note>
+
+### Order Processing Flow
+
+1. **Validation**: Checks that the cart is not empty
+2. **Transaction Start**: Begins a database transaction
+3. **Order Creation**: Inserts a new order with status "pendiente" (pending)
+4. **Order Details**: Inserts each cart item into the order details table
+5. **Stock Update**: Decrements product stock for each ordered item
+6. **Transaction Commit**: Commits the transaction if all steps succeed
+7. **Rollback**: Rolls back on any error
+
+<Warning>
+  The endpoint automatically reduces product stock. Ensure your frontend validates stock availability before submitting the order.
+</Warning>
+
+---
+
+## Create Order (PHP Checkout)
+
+<RequestExample>
+```bash POST /php/checkout.php
+curl -X POST https://api.miscompras.com/php/checkout.php \
+  -H "Content-Type: application/json" \
+  -d '{
+    "usuario_id": 5,
+    "items": [
+      {
+        "id": 1,
+        "cantidad": 2,
+        "precio": 999.99
+      }
+    ],
+    "total": 1999.98
+  }'
+```
+</RequestExample>
+
+Alternative PHP-based checkout endpoint with simplified structure.
+
+### Request Body
+
+<ParamField body="usuario_id" type="integer">
+  User ID placing the order (optional)
+</ParamField>
+
+<ParamField body="items" type="array" required>
+  Array of cart items
+  <Expandable title="item object">
+    <ParamField body="id" type="integer" required>
+      Product ID
+    </ParamField>
+    <ParamField body="cantidad" type="integer" required>
+      Quantity
+    </ParamField>
+    <ParamField body="precio" type="decimal" required>
+      Unit price
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="total" type="decimal" required>
+  Total order amount
+</ParamField>
+
+### Response
+
+<ResponseField name="success" type="boolean">
+  Order success status
+</ResponseField>
+
+<ResponseField name="message" type="string">
+  Result message
+</ResponseField>
+
+<ResponseField name="redirect" type="string">
+  Redirect URL on success (typically "gracias.html")
+</ResponseField>
+
+<CodeGroup>
+```json Success Response
+{
+  "success": true,
+  "message": "Compra registrada correctamente.",
+  "redirect": "gracias.html"
+}
+```
+
+```json Error - Invalid Structure
+{
+  "success": false,
+  "message": "Estructura JSON inválida"
+}
+```
+
+```json Error - Order Insert Failed
+{
+  "success": false,
+  "message": "Error al registrar pedido: [error details]"
+}
+```
+
+```json Error - Detail Insert Failed
+{
+  "success": false,
+  "message": "Error al registrar compra: [error details]"
+}
+```
+</CodeGroup>
+
+### Order Data Structure
+
+The order is stored in two tables:
+
+**pedidos table**:
+- `id_pedido` - Auto-generated order ID
+- `id_usuario` - User ID (nullable)
+- `total` - Order total amount
+- `fecha_pedido` - Timestamp (auto-generated)
+- `estado` - Status (default: "pendiente")
+- `metodo_pago` - Payment method (Node.js version sets to "Tarjeta")
+
+**detalle_pedido table**:
+- `id_pedido` - Foreign key to pedidos
+- `id_producto` - Product ID
+- `cantidad` - Quantity ordered
+- `precio_unitario` - Unit price (Node.js version)
+- `precio` - Unit price (PHP version)
+- `subtotal` - Line item total (Node.js version)
+
+<Note>
+  There are slight schema differences between the Node.js and PHP implementations. The Node.js version includes `subtotal` and `precio_unitario` fields in the order details, while the PHP version uses `precio`.
+</Note>
+
+---
+
+## Order Status Values
+
+Orders in the system use the following status values:
+
+| Status | Description |
+|--------|-------------|
+| `pendiente` | Order has been placed but not yet processed |
+| `procesando` | Order is being prepared |
+| `enviado` | Order has been shipped |
+| `entregado` | Order has been delivered |
+| `cancelado` | Order has been cancelled |
+
+<Note>
+  The default status for new orders is "pendiente" (pending).
+</Note>
+
+---
+
+## Error Handling
+
+Both checkout endpoints implement robust error handling:
+
+- **Validation errors** return 400 status with descriptive messages
+- **Database errors** return 500 status with error details
+- **Transaction failures** trigger automatic rollback (Node.js version)
+- **Debug logging** is enabled for troubleshooting (PHP version writes to debug_input.txt)
+
+<Warning>
+  The PHP version includes debug logging that writes request bodies to `debug_input.txt`. Remove this in production environments to avoid exposing sensitive data.
+</Warning>

@@ -1,0 +1,234 @@
+---
+title: 'Browsing Products'
+description: 'Learn how to discover and search for products on Mis Compras marketplace'
+icon: 'magnifying-glass'
+---
+
+## Overview
+
+Mis Compras provides multiple ways for buyers to discover products across various categories. The platform offers featured products, category-based browsing, and powerful search functionality to help you find exactly what you're looking for.
+
+## Featured Products on Homepage
+
+When you first visit Mis Compras, you'll see a curated selection of featured products on the homepage at `index.html`.
+
+### Homepage Components
+
+<Steps>
+  <Step title="Hero Carousel">
+    The homepage features a rotating carousel showcasing:
+    - Hot sales and promotions (up to 35% off on technology)
+    - Free shipping offers (on purchases over $100,000)
+    - Seasonal promotions and new arrivals
+  </Step>
+  
+  <Step title="Category Quick Access">
+    Quick navigation buttons for popular categories:
+    - Smartphones
+    - Laptops
+    - Fruits & Vegetables
+    - Home & Decoration
+    - Meats & Seafood
+    - Fashion & Accessories
+    - Beauty & Personal Care
+  </Step>
+  
+  <Step title="Featured Products Section">
+    Displays highlighted products with:
+    - Product image
+    - Product name
+    - Price
+    - "Ver más" (View more) button to see details
+  </Step>
+</Steps>
+
+<Note>
+The homepage carousel auto-rotates through promotional slides. Use the arrow buttons (❮ ❯) or indicator dots to manually navigate between slides.
+</Note>
+
+## Browsing by Category
+
+Products are organized into categories for easy browsing through the `productos.html` page.
+
+### Category Structure
+
+The platform loads products dynamically using the `productos.js` script, which fetches from `php/obtener_productos_por_categoria.php`:
+
+```javascript
+// Categories are displayed with all their products
+{
+  "categoria": "Tecnología",
+  "productos": [
+    {
+      "id_producto": 1,
+      "nombre": "iPhone 15 Pro",
+      "precio": 999,
+      "imagen": "ipone15.jpg",
+      "vendedor": "TechStore",
+      "id_vendedor": 5
+    }
+  ]
+}
+```
+
+### Product Cards
+
+Each product card displays:
+- **Product Image** - Visual preview with fallback to default image if unavailable
+- **Product Name** - Clear product title
+- **Price** - Formatted as `$XX.XX`
+- **Seller Information** - "Publicado por [Seller Name]" with clickable link to seller profile
+- **View Button** - Links to detailed product page
+
+<Info>
+Product images that fail to load automatically show a default placeholder image located at `imagenes/default-product.svg`.
+</Info>
+
+## Search Functionality
+
+The navigation bar includes a powerful search feature that helps you find products quickly.
+
+### Using the Search Bar
+
+<Steps>
+  <Step title="Access Search">
+    The search bar is located in the top navigation (`navegacion.html`):
+    ```html
+    <input type="text" id="buscador" placeholder="🔍 Buscar productos...">
+    ```
+  </Step>
+  
+  <Step title="Enter Search Query">
+    Type your search term (product name, description, or even price)
+  </Step>
+  
+  <Step title="View Results">
+    Results appear in real-time in the `resultados-busqueda` dropdown
+  </Step>
+</Steps>
+
+### Search Algorithm
+
+The search functionality (`php/buscar_productos.php`) searches across multiple fields:
+
+- **Product Name** - Matches product titles
+- **Description** - Searches product descriptions
+- **Price** - Can even search by price range
+
+<Note>
+Search uses SQL `LIKE` matching, so partial matches will be returned. For example, searching "phone" will find "iPhone", "Smartphone", etc.
+</Note>
+
+## Filtering Products
+
+### Filter by Seller
+
+On the products page (`productos.html`), you can filter to see only your own listed products:
+
+<Steps>
+  <Step title="Enable Filter">
+    Check the "Mostrar solo mis productos" (Show only my products) checkbox
+  </Step>
+  
+  <Step title="Login Required">
+    You must be logged in to use this filter. If not logged in, you'll see: "Inicia sesión para ver tus productos"
+  </Step>
+  
+  <Step title="View Your Products">
+    The page dynamically filters to show only products where you are the seller
+  </Step>
+</Steps>
+
+```javascript
+// Filter implementation in productos.js
+const filtradas = allData.map(cat => ({
+  categoria: cat.categoria,
+  productos: cat.productos.filter(p => 
+    p.id_vendedor && String(p.id_vendedor) === String(idUsuario)
+  )
+})).filter(c => c.productos.length > 0);
+```
+
+## Product Details Page
+
+Click on any product's "Ver" or "Ver más" button to access the detailed product page (`producto.html`).
+
+### Product Page Features
+
+The product detail page displays comprehensive information:
+
+<Card title="Product Information" icon="info-circle">
+  - High-resolution product image
+  - Full product name and description
+  - Current price
+  - Seller information with profile link
+  - Action buttons (Add to Cart, Buy Now)
+</Card>
+
+<Card title="Reviews & Ratings" icon="star">
+  - Average rating (⭐ X / 5)
+  - Total number of reviews
+  - Individual customer reviews with:
+    - Reviewer name
+    - Star rating
+    - Written comment
+    - Review date
+</Card>
+
+### Viewing Product Details
+
+Product information is loaded via `php/producto.php?id={id_producto}`:
+
+```javascript
+{
+  "exito": true,
+  "producto": {
+    "nombre": "iPhone 15 Pro",
+    "precio": "999",
+    "descripcion": "Latest iPhone with...",
+    "imagen_url": "imagenes/ipone15.jpg",
+    "vendedor": "TechStore",
+    "id_vendedor": 5
+  }
+}
+```
+
+## Seller Profiles
+
+Click on any seller's name to view their profile and all their listed products.
+
+<Info>
+Seller profile pages (`vendedor.html?id={id_vendedor}`) show all products from a specific seller, helping you discover more items from trusted vendors.
+</Info>
+
+## Navigation Best Practices
+
+<Steps>
+  <Step title="Start with Categories">
+    Use category buttons on the homepage or the Products dropdown menu to browse specific product types
+  </Step>
+  
+  <Step title="Use Search for Specific Items">
+    When you know what you want, use the search bar for the fastest results
+  </Step>
+  
+  <Step title="Check Seller Profiles">
+    Found a product you like? Check out the seller's other products for similar items
+  </Step>
+  
+  <Step title="Read Reviews">
+    Always review product ratings and comments before making a purchase decision
+  </Step>
+</Steps>
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Shopping Cart" icon="cart-shopping" href="/buyers/shopping-cart">
+    Learn how to add products to your cart
+  </Card>
+  
+  <Card title="Checkout Process" icon="credit-card" href="/buyers/checkout-process">
+    Complete your purchase securely
+  </Card>
+</CardGroup>

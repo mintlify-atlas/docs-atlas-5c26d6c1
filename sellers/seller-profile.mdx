@@ -1,0 +1,650 @@
+---
+title: 'Seller Profile'
+description: 'Understand your seller dashboard, statistics, and profile management features'
+icon: 'user'
+---
+
+## Overview
+
+Your seller profile (`perfil.html`) is your command center on Mis Compras. It provides a comprehensive view of your account, products, and performance metrics all in one unified dashboard.
+
+## Profile Structure
+
+The profile page is organized into four main sections:
+
+<CardGroup cols={2}>
+  <Card title="Profile Header" icon="id-card">
+    User information and session management
+  </Card>
+  
+  <Card title="Personal Information" icon="user-circle">
+    Account details with edit capabilities
+  </Card>
+  
+  <Card title="Product Management" icon="box">
+    Grid view of all your published products
+  </Card>
+  
+  <Card title="Statistics Dashboard" icon="chart-line">
+    Real-time performance metrics
+  </Card>
+</CardGroup>
+
+## Profile Header
+
+Located at the top of the page, the header provides quick access to essential functions.
+
+### Components
+
+<ParamField path="avatar" type="component">
+  **User Avatar**
+  
+  - 70x70px circular avatar with gradient background
+  - Blue gradient: `linear-gradient(135deg, #3b82f6, #1d4ed8)`
+  - Displays user icon (Font Awesome: `fa-user`)
+  - Clean, minimalist design
+</ParamField>
+
+<ParamField path="profile-text" type="component">
+  **Profile Title**
+  
+  - **Heading**: "Mi Perfil" (2rem, bold)
+  - **Subtitle**: "Administra tu cuenta y productos"
+  - Clear hierarchy with distinct text sizes
+</ParamField>
+
+<ParamField path="logout-button" type="button">
+  **Logout Button**
+  
+  - Transparent background with blue text
+  - Sign-out icon + "Cerrar sesión" label
+  - Hover effect: Changes to red color
+  - Confirms before logging out
+</ParamField>
+
+### Authentication Flow
+
+```javascript
+function cerrarSesion() {
+    if (confirm("¿Cerrar sesión?")) {
+        localStorage.removeItem("id_usuario");
+        window.location.href = "index.html";
+    }
+}
+```
+
+<Warning>
+Logging out removes your session ID from localStorage and redirects you to the homepage. You'll need to log in again to access seller features.
+</Warning>
+
+## Personal Information Section
+
+This section displays your account details in a clean, card-based grid layout.
+
+### Data Fields
+
+<Tabs>
+  <Tab title="Full Name">
+    **Label**: "Nombre completo"
+    
+    **Source**: `data.usuario.nombre`
+    
+    Displays your registered name on the platform
+  </Tab>
+  
+  <Tab title="Email Address">
+    **Label**: "Correo electrónico"
+    
+    **Source**: `data.usuario.email`
+    
+    Your account email address
+  </Tab>
+  
+  <Tab title="Registration Date">
+    **Label**: "Fecha de registro"
+    
+    **Source**: `data.usuario.fecha_registro`
+    
+    Date when you created your account
+  </Tab>
+  
+  <Tab title="User ID">
+    **Label**: "ID de usuario"
+    
+    **Source**: `data.usuario.id_usuario`
+    
+    Your unique identifier (displayed as #123)
+  </Tab>
+</Tabs>
+
+### Loading User Data
+
+The profile fetches user information from the backend on page load:
+
+```javascript
+document.addEventListener("DOMContentLoaded", async () => {
+    const id = localStorage.getItem("id_usuario");
+
+    if (!id) {
+        alert("Debes iniciar sesión para ver tu perfil.");
+        window.location.href = "index.html";
+        return;
+    }
+
+    try {
+        const resp = await fetch("php/obtener_usuario.php?id=" + id);
+        const data = await resp.json();
+
+        // Render user data in grid
+        const datosHTML = `
+            <div class="dato-item">
+                <span class="dato-label">Nombre completo</span>
+                <div class="dato-valor">${data.usuario.nombre}</div>
+            </div>
+            // ... more fields
+        `;
+
+        document.getElementById("datos-usuario").innerHTML = datosHTML;
+    } catch (error) {
+        // Display error message
+    }
+});
+```
+
+### Edit Profile (Future Feature)
+
+The interface includes an "Editar" button for profile editing:
+
+```html
+<button id="btn-editar-perfil" class="btn-editar-perfil">
+    <i class="fas fa-pencil-alt"></i> Editar
+</button>
+```
+
+<Note>
+Profile editing functionality is partially implemented in the UI. The backend implementation may be added in future updates.
+</Note>
+
+### Card Design
+
+Each data item is displayed in a hover-animated card:
+
+```css
+.dato-item {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    transition: transform 0.2s ease;
+}
+
+.dato-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+```
+
+## Product Management Section
+
+This is the core of your seller dashboard where all your products are displayed and managed.
+
+### Section Header
+
+<ParamField path="section-title" type="heading">
+  **"Mis productos"**
+  
+  Displays a box icon (`fa-box`) alongside the title
+</ParamField>
+
+<ParamField path="product-counter" type="badge">
+  **Product Counter**
+  
+  Shows total count: "X producto(s)"
+  
+  Updates dynamically based on API response
+</ParamField>
+
+### Product Grid
+
+Products are displayed in a responsive auto-fill grid:
+
+```css
+.productos-lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 20px;
+}
+```
+
+Each product card includes:
+- **Product image** (180px height, object-fit: cover)
+- **Product name** (bold, 1.1rem)
+- **Price** (blue, large font: $XX.XX)
+- **Description** (truncated to 100 characters)
+- **Metadata**: Views and publication date
+- **Action buttons**: View, Edit, Delete
+
+### Loading Products
+
+```javascript
+async function cargarMisProductos() {
+    const id = localStorage.getItem("id_usuario");
+    
+    try {
+        const resp = await fetch("php/mis_productos.php?id=" + id);
+        const data = await resp.json();
+
+        if (!data.exito || data.productos.length === 0) {
+            // Show "no products" message
+            return;
+        }
+
+        // Update counter
+        document.getElementById("contador-productos").textContent = 
+            `${data.productos.length} producto${data.productos.length !== 1 ? 's' : ''}`;
+        
+        // Update statistics
+        document.getElementById("vistas-totales").textContent = 
+            data.productos.reduce((sum, p) => sum + (p.vistas || 0), 0);
+        
+        // Render product cards
+        // ...
+    } catch (error) {
+        // Handle errors
+    }
+}
+```
+
+### Empty State
+
+When no products are published, an encouraging message is shown:
+
+<Frame>
+  <div style={{textAlign: 'center', padding: '60px 20px', color: '#64748b'}}>
+    <div style={{fontSize: '3rem', marginBottom: '20px', color: '#cbd5e1'}}>📦</div>
+    <h3 style={{color: '#1e293b', marginBottom: '10px'}}>No tienes productos publicados</h3>
+    <p>Comienza a vender publicando tu primer producto</p>
+  </div>
+</Frame>
+
+### Publish Button
+
+A prominent call-to-action button appears at the bottom:
+
+```html
+<button onclick="window.location.href='publicar_producto.html'" class="boton-publicar">
+    <i class="fas fa-plus"></i> Publicar nuevo producto
+</button>
+```
+
+**Styling**:
+- Full width with centered content
+- Blue background (`#3b82f6`)
+- White text with plus icon
+- 16px padding for prominence
+- Hover animation: Lifts 2px up
+
+## Statistics Dashboard
+
+The statistics section provides real-time insights into your seller performance with three key metrics.
+
+<CardGroup cols={3}>
+  <Card title="Total Views" icon="eye">
+    **Metric**: Number of times your products have been viewed
+    
+    **Calculation**: Sum of all product views
+    
+    **Icon Color**: Blue (`#3b82f6`)
+  </Card>
+  
+  <Card title="Sales Made" icon="shopping-cart">
+    **Metric**: Total number of completed sales
+    
+    **Calculation**: Sum of all product sales
+    
+    **Icon Color**: Blue (`#3b82f6`)
+  </Card>
+  
+  <Card title="Seller Rating" icon="star">
+    **Metric**: Your average seller rating (out of 5)
+    
+    **Display**: X/5 format
+    
+    **Icon Color**: Blue (`#3b82f6`)
+  </Card>
+</CardGroup>
+
+### Statistics Calculation
+
+```javascript
+// Total Views
+document.getElementById("vistas-totales").textContent = 
+    data.productos.reduce((sum, p) => sum + (p.vistas || 0), 0);
+
+// Total Sales
+document.getElementById("ventas-realizadas").textContent = 
+    data.productos.reduce((sum, p) => sum + (p.ventas || 0), 0);
+
+// Seller Rating (placeholder in current implementation)
+document.getElementById("calificacion").textContent = "0";
+```
+
+### Card Design
+
+Each statistic is displayed in a minimalist card with:
+
+```css
+.estadistica-minimal {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    text-align: center;
+}
+```
+
+**Structure**:
+1. **Icon** (1.5rem, blue)
+2. **Value** (1.8rem, bold, dark gray)
+3. **Label** (0.85rem, muted gray)
+
+<Info>
+Statistics are calculated dynamically from your product data. They update automatically whenever you load your profile or make changes to your products.
+</Info>
+
+## Visual Design System
+
+The profile uses a cohesive design language throughout:
+
+### Color Palette
+
+<Tabs>
+  <Tab title="Primary">
+    **Blue Accent**: `#3b82f6`
+    
+    Used for prices, buttons, and primary actions
+  </Tab>
+  
+  <Tab title="Success">
+    **Green**: `#059669`
+    
+    Used for edit buttons and positive actions
+  </Tab>
+  
+  <Tab title="Danger">
+    **Red**: `#ef4444`
+    
+    Used for delete buttons and logout hover
+  </Tab>
+  
+  <Tab title="Neutral">
+    **Gray Scale**:
+    - Dark text: `#1e293b`
+    - Muted text: `#64748b`
+    - Light gray: `#e2e8f0`
+  </Tab>
+</Tabs>
+
+### Typography
+
+```css
+font-family: 'Inter', sans-serif;
+```
+
+**Hierarchy**:
+- **H1**: 2rem, weight 700 (Profile title)
+- **H2**: 1.3rem, weight 600 (Section titles)
+- **H3**: 1.1rem, weight 600 (Product names)
+- **Body**: 1rem, weight 400 (Default text)
+- **Small**: 0.85rem (Labels, metadata)
+
+### Spacing & Layout
+
+The profile uses a consistent spacing system:
+
+```css
+.perfil-contenedor {
+    backdrop-filter: blur(5px);
+    background: rgba(255, 255, 255, 0.277);
+    border-radius: 20px;
+    padding: 40px;
+    margin: 40px auto;
+    max-width: 1000px;
+}
+```
+
+- **Container width**: Max 1000px, centered
+- **Padding**: 40px all around
+- **Section spacing**: 40-50px between sections
+- **Card gaps**: 15-20px between elements
+
+### Background
+
+```css
+body {
+    background: 
+        linear-gradient(rgba(255, 255, 255, 0.25), rgba(255, 255, 255, 0.25)),
+        url('imagenes/fondo3.jpg');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+}
+```
+
+The profile features a beautiful layered background:
+- Background image (`fondo3.jpg`)
+- White overlay (25% opacity)
+- Fixed attachment for parallax effect
+- Backdrop blur on main container
+
+## Responsive Design
+
+The profile adapts seamlessly to different screen sizes:
+
+### Mobile Breakpoint (≤768px)
+
+```css
+@media (max-width: 768px) {
+    .perfil-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 20px;
+    }
+
+    .productos-lista {
+        grid-template-columns: 1fr;
+    }
+
+    .datos-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .estadisticas {
+        grid-template-columns: 1fr;
+    }
+
+    .producto-acciones {
+        flex-direction: column;
+        gap: 10px;
+    }
+}
+```
+
+**Changes on Mobile**:
+- Header stacks vertically
+- Product grid becomes single column
+- Data grid becomes single column
+- Statistics stack vertically
+- Product action buttons stack
+
+## Error Handling
+
+The profile includes comprehensive error handling:
+
+### Authentication Check
+
+```javascript
+if (!id) {
+    alert("Debes iniciar sesión para ver tu perfil.");
+    window.location.href = "index.html";
+    return;
+}
+```
+
+### Data Loading Errors
+
+```javascript
+catch (error) {
+    document.getElementById("datos-usuario").innerHTML = `
+        <div class="dato-item" style="grid-column: 1 / -1; text-align: center; color: #ef4444;">
+            <i class="fas fa-exclamation-circle"></i>
+            <div class="dato-valor">Error al cargar los datos</div>
+        </div>
+    `;
+}
+```
+
+### Product Loading Errors
+
+```javascript
+catch (error) {
+    cont.innerHTML = `
+        <div class="sin-productos" style="grid-column: 1 / -1; color: #ef4444;">
+            <i class="fas fa-exclamation-triangle"></i>
+            <p>Error al cargar los productos</p>
+        </div>
+    `;
+}
+```
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Check Your Profile Regularly">
+    **Why**: Stay informed about your seller performance
+    
+    **Actions**:
+    - Monitor your view counts to see which products attract attention
+    - Track sales statistics to measure success
+    - Review your product catalog for updates needed
+  </Accordion>
+  
+  <Accordion title="Keep Information Current">
+    **Why**: Accurate information builds buyer trust
+    
+    **Actions**:
+    - Update product descriptions when details change
+    - Remove or mark sold items
+    - Refresh product images for better appeal
+  </Accordion>
+  
+  <Accordion title="Use Statistics to Optimize">
+    **Why**: Data-driven decisions improve results
+    
+    **Actions**:
+    - Identify high-performing products and replicate their success
+    - Update low-view products with better descriptions
+    - Adjust pricing based on market response
+  </Accordion>
+  
+  <Accordion title="Maintain a Professional Presence">
+    **Why**: Professional profiles attract more buyers
+    
+    **Actions**:
+    - Use high-quality product images
+    - Write detailed, accurate descriptions
+    - Respond promptly to any inquiries
+    - Keep your product catalog well-organized
+  </Accordion>
+</AccordionGroup>
+
+## Public Seller Profile
+
+In addition to your private dashboard, Mis Compras also provides a public-facing seller profile page (`vendedor.html`).
+
+### Public Profile Features
+
+When buyers click on your name from a product listing, they see:
+
+<Steps>
+  <Step title="Seller Information">
+    - Large avatar (90x90px) with first letter of your name
+    - Full name as heading
+    - Member since date
+    - Average rating and number of reviews
+  </Step>
+  
+  <Step title="Product Listings">
+    All your published products displayed in a grid format, allowing buyers to browse your entire catalog
+  </Step>
+</Steps>
+
+### Public Profile Data
+
+```javascript
+fetch('php/obtener_vendedor.php?id=' + encodeURIComponent(id))
+    .then(r => r.json())
+    .then(data => {
+        const v = data.vendedor;
+        // Display: name, fecha_registro, rating, valoraciones
+    });
+```
+
+<Note>
+Your public profile shows only information relevant to buyers. Personal details like email and edit functions are not visible to other users.
+</Note>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Can't Access Profile">
+    **Issue**: Redirected to homepage or see login prompt
+    
+    **Solution**: 
+    - Ensure you're logged in
+    - Check that `localStorage.id_usuario` exists
+    - Try logging out and back in
+    - Clear browser cache and cookies
+  </Accordion>
+  
+  <Accordion title="Products Not Displaying">
+    **Issue**: See "loading" spinner indefinitely
+    
+    **Solution**:
+    - Check browser console for errors
+    - Verify API endpoint is accessible
+    - Ensure proper authentication
+    - Check database connection
+  </Accordion>
+  
+  <Accordion title="Statistics Show Zero">
+    **Issue**: All stats display 0 despite having products
+    
+    **Solution**:
+    - Verify products have view/sale data in database
+    - Check product data structure matches expected format
+    - Ensure calculation logic is running correctly
+  </Accordion>
+  
+  <Accordion title="Images Not Loading">
+    **Issue**: Product images show placeholder/broken image
+    
+    **Solution**:
+    - Verify image paths in database
+    - Check that image files exist in `imagenes/` directory
+    - Ensure proper file permissions
+    - Fallback to `default-product.svg` is implemented
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Publish Your First Product" icon="plus" href="/sellers/publishing-products">
+    Ready to start selling? Learn how to create product listings
+  </Card>
+  
+  <Card title="Manage Your Listings" icon="list-check" href="/sellers/managing-listings">
+    Optimize and maintain your product catalog
+  </Card>
+</CardGroup>

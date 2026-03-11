@@ -1,0 +1,580 @@
+---
+title: 'Order Tracking'
+description: 'Track and manage your orders on Mis Compras marketplace'
+icon: 'truck'
+---
+
+## Overview
+
+After completing a purchase on Mis Compras, your order is recorded in the platform's database. This guide covers how orders are stored, the order lifecycle, and available tracking mechanisms.
+
+## Order Storage System
+
+### Database Structure
+
+Orders are stored across two main database tables:
+
+<Tabs>
+  <Tab title="pedidos (Orders)">
+    Main order table containing order-level information:
+    
+    ```sql
+    CREATE TABLE pedidos (
+      id_pedido INT PRIMARY KEY AUTO_INCREMENT,
+      id_usuario INT,
+      total DECIMAL(10,2),
+      fecha TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      estado VARCHAR(50)
+    );
+    ```
+    
+    **Fields:**
+    - `id_pedido` - Unique order identifier
+    - `id_usuario` - Customer user ID (null for guest orders)
+    - `total` - Total order amount
+    - `fecha` - Order creation timestamp
+    - `estado` - Order status (pending, completed, etc.)
+  </Tab>
+  
+  <Tab title="detalle_pedido (Order Details)">
+    Order line items table containing product-level details:
+    
+    ```sql
+    CREATE TABLE detalle_pedido (
+      id_detalle INT PRIMARY KEY AUTO_INCREMENT,
+      id_pedido INT,
+      id_producto INT,
+      cantidad INT,
+      precio DECIMAL(10,2),
+      FOREIGN KEY (id_pedido) REFERENCES pedidos(id_pedido)
+    );
+    ```
+    
+    **Fields:**
+    - `id_detalle` - Unique detail record identifier
+    - `id_pedido` - References parent order
+    - `id_producto` - Product purchased
+    - `cantidad` - Quantity ordered
+    - `precio` - Price per unit at time of purchase
+  </Tab>
+</Tabs>
+
+### Order Creation
+
+When you complete checkout, the system creates records in both tables:
+
+<Steps>
+  <Step title="Create Order Record">
+    Insert into `pedidos` table with user ID and total amount
+    ```php
+    INSERT INTO pedidos (id_usuario, total) 
+    VALUES (123, 1998.00)
+    ```
+  </Step>
+  
+  <Step title="Get Order ID">
+    Retrieve the auto-generated `id_pedido`
+    ```php
+    $id_pedido = $stmt->insert_id;
+    ```
+  </Step>
+  
+  <Step title="Create Order Details">
+    Insert each cart item into `detalle_pedido`
+    ```php
+    INSERT INTO detalle_pedido (id_pedido, id_producto, cantidad, precio) 
+    VALUES (1001, 1, 2, 999.00)
+    ```
+  </Step>
+</Steps>
+
+## Order Information
+
+### What's Included in an Order
+
+Each order record contains:
+
+<Card title="Order Header" icon="file-invoice">
+  - **Order ID** - Unique tracking number
+  - **Customer ID** - Your user account ID
+  - **Order Total** - Final purchase amount
+  - **Order Date** - Timestamp of purchase
+  - **Order Status** - Current fulfillment status
+</Card>
+
+<Card title="Order Line Items" icon="list">
+  For each product in the order:
+  - **Product ID** - Reference to product catalog
+  - **Product Name** - Stored at time of purchase
+  - **Quantity** - Number of units ordered
+  - **Unit Price** - Price per item
+  - **Line Total** - Quantity × Unit Price
+</Card>
+
+### Example Order Data
+
+```json
+{
+  "order": {
+    "id_pedido": 1001,
+    "id_usuario": 123,
+    "total": 1998.00,
+    "fecha": "2026-03-11 14:30:00",
+    "estado": "pending"
+  },
+  "items": [
+    {
+      "id_detalle": 5001,
+      "id_producto": 1,
+      "nombre": "iPhone 15 Pro",
+      "cantidad": 2,
+      "precio": 999.00,
+      "subtotal": 1998.00
+    }
+  ]
+}
+```
+
+## Order Confirmation
+
+### Immediate Confirmation
+
+After successful checkout, you receive immediate confirmation:
+
+<Steps>
+  <Step title="Success Modal">
+    A modal appears with celebration emoji and success message:
+    ```
+    🎉 ¡Compra realizada con éxito!
+    Tu pedido ha sido registrado correctamente.
+    ```
+  </Step>
+  
+  <Step title="Thank You Page">
+    Redirect to `gracias.html` after 3 seconds:
+    ```html
+    <h1>🎉 ¡Gracias por tu compra!</h1>
+    <p>Tu pedido ha sido procesado correctamente.</p>
+    ```
+  </Step>
+</Steps>
+
+<Note>
+Currently, the platform does not send email confirmations. The on-screen confirmation is your primary receipt.
+</Note>
+
+## Viewing Your Orders
+
+### Current Implementation
+
+<Warning>
+As of the current version, Mis Compras does not have a customer-facing order history page. Users cannot view their past orders through the UI.
+</Warning>
+
+### Accessing Order Information
+
+Currently, orders can only be viewed by:
+
+1. **Database Access** - Direct queries to the `pedidos` and `detalle_pedido` tables
+2. **Admin Panel** - If available (not documented in current codebase)
+3. **Customer Support** - Contacting platform administrators
+
+### Future Order History Feature
+
+A typical order history page would include:
+
+<Card title="Recommended Features" icon="clock-rotate-left">
+  - List of all orders by logged-in user
+  - Order date and total amount
+  - Order status (pending, processing, shipped, delivered)
+  - View order details (items, quantities, prices)
+  - Download receipts or invoices
+  - Reorder functionality
+  - Cancel pending orders
+</Card>
+
+## Order Tracking API
+
+### Querying Orders
+
+To retrieve orders for a user, you would query:
+
+```php
+// Example query for user's orders
+$sql = "SELECT * FROM pedidos 
+        WHERE id_usuario = ? 
+        ORDER BY fecha DESC";
+$stmt = $conn->prepare($sql);
+$stmt->bind_param("i", $usuario_id);
+$stmt->execute();
+$result = $stmt->get_result();
+```
+
+### Getting Order Details
+
+To fetch line items for a specific order:
+
+```php
+// Example query for order details
+$sql = "SELECT dp.*, p.nombre, p.imagen 
+        FROM detalle_pedido dp
+        LEFT JOIN productos p ON dp.id_producto = p.id_producto
+        WHERE dp.id_pedido = ?";
+$stmt = $conn->prepare($sql);
+$stmt->bind_param("i", $id_pedido);
+$stmt->execute();
+$result = $stmt->get_result();
+```
+
+## Order Status Lifecycle
+
+### Status Field
+
+The `estado` column in the `pedidos` table tracks order progress:
+
+<Steps>
+  <Step title="Pending">
+    Initial status when order is created
+    - Order received but not processed
+    - Awaiting seller confirmation
+  </Step>
+  
+  <Step title="Processing">
+    Order is being prepared
+    - Seller has confirmed order
+    - Items being packed
+  </Step>
+  
+  <Step title="Shipped">
+    Order has been dispatched
+    - Package with delivery service
+    - Tracking number may be available
+  </Step>
+  
+  <Step title="Delivered">
+    Order received by customer
+    - Delivery confirmed
+    - Order complete
+  </Step>
+  
+  <Step title="Cancelled">
+    Order was cancelled
+    - By customer request or seller
+    - May include refund processing
+  </Step>
+</Steps>
+
+<Note>
+Status management is not currently implemented in the UI. Status updates would need to be performed manually in the database or through an admin interface.
+</Note>
+
+## Order Management for Sellers
+
+### Viewing Orders
+
+Sellers can view orders for their products by querying:
+
+```php
+// Orders containing seller's products
+$sql = "SELECT DISTINCT p.*, u.nombre as cliente
+        FROM pedidos p
+        JOIN detalle_pedido dp ON p.id_pedido = dp.id_pedido
+        JOIN productos pr ON dp.id_producto = pr.id_producto
+        JOIN usuarios u ON p.id_usuario = u.id_usuario
+        WHERE pr.id_vendedor = ?
+        ORDER BY p.fecha DESC";
+```
+
+### Fulfillment Workflow
+
+<Steps>
+  <Step title="Receive Notification">
+    Seller notified of new order (manual check currently)
+  </Step>
+  
+  <Step title="Confirm Order">
+    Verify product availability and update status to "processing"
+  </Step>
+  
+  <Step title="Prepare Shipment">
+    Pack items and arrange delivery
+  </Step>
+  
+  <Step title="Update Status">
+    Mark as "shipped" with tracking info
+  </Step>
+  
+  <Step title="Confirm Delivery">
+    Update to "delivered" once customer receives
+  </Step>
+</Steps>
+
+## Price Preservation
+
+### Historical Pricing
+
+The order system preserves prices at time of purchase:
+
+```php
+// Price stored in detalle_pedido
+INSERT INTO detalle_pedido (id_pedido, id_producto, cantidad, precio) 
+VALUES (?, ?, ?, ?)
+```
+
+<Info>
+Even if product prices change later, your order records show the price you paid at checkout. This ensures accurate order history and accounting.
+</Info>
+
+## Guest Order Tracking
+
+### Orders Without Account
+
+If you checked out as a guest (`usuario_id = null`):
+
+- Order is still created in database
+- No way to retrieve order through standard login
+- Would need order ID to track
+- Consider creating account for future purchases
+
+<Warning>
+Guest orders are difficult to track without an order confirmation email or order ID. We strongly recommend creating an account before checkout.
+</Warning>
+
+## Building Order History (Implementation Guide)
+
+### Creating Order History Page
+
+To implement an order history feature, you would need:
+
+<Tabs>
+  <Tab title="Frontend (HTML)">
+    ```html
+    <!-- mis-pedidos.html -->
+    <div class="orden-history">
+      <h1>Mis Pedidos</h1>
+      <div id="lista-pedidos">
+        <!-- Orders loaded here -->
+      </div>
+    </div>
+    ```
+  </Tab>
+  
+  <Tab title="JavaScript">
+    ```javascript
+    // Load user's orders
+    async function cargarPedidos() {
+      const userId = localStorage.getItem('id_usuario');
+      const resp = await fetch(`php/obtener_pedidos.php?usuario=${userId}`);
+      const data = await resp.json();
+      
+      renderOrders(data.pedidos);
+    }
+    ```
+  </Tab>
+  
+  <Tab title="PHP Backend">
+    ```php
+    <?php
+    // php/obtener_pedidos.php
+    $usuario_id = $_GET['usuario'];
+    
+    $sql = "SELECT * FROM pedidos 
+            WHERE id_usuario = ? 
+            ORDER BY fecha DESC";
+    $stmt = $conn->prepare($sql);
+    $stmt->bind_param("i", $usuario_id);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    
+    $pedidos = [];
+    while ($row = $result->fetch_assoc()) {
+      $pedidos[] = $row;
+    }
+    
+    echo json_encode(['pedidos' => $pedidos]);
+    ?>
+    ```
+  </Tab>
+</Tabs>
+
+## Order Search and Filtering
+
+### Recommended Search Features
+
+<Card title="Search by Order ID" icon="hashtag">
+  Allow users to search for specific order by ID number
+</Card>
+
+<Card title="Filter by Date Range" icon="calendar">
+  Show orders within specific date range
+</Card>
+
+<Card title="Filter by Status" icon="filter">
+  View only pending, completed, or cancelled orders
+</Card>
+
+<Card title="Search by Product" icon="magnifying-glass">
+  Find orders containing specific products
+</Card>
+
+## Order Notifications
+
+### Recommended Notification System
+
+To keep buyers informed, implement:
+
+<Steps>
+  <Step title="Order Confirmation Email">
+    Send email immediately after successful checkout
+    - Order number
+    - Items purchased
+    - Total amount
+    - Seller contact info
+  </Step>
+  
+  <Step title="Status Update Notifications">
+    Alert when order status changes
+    - Order confirmed by seller
+    - Order shipped with tracking
+    - Order delivered
+  </Step>
+  
+  <Step title="In-App Notifications">
+    Show notifications in user dashboard
+    - Badge count for new updates
+    - Notification center
+  </Step>
+</Steps>
+
+## Contact and Support
+
+### Getting Order Help
+
+If you need assistance with an order:
+
+<Card title="Contact Seller Directly" icon="message">
+  Click seller's name to view their profile and contact information
+</Card>
+
+<Card title="Platform Support" icon="headset">
+  Contact Mis Compras customer service (if available)
+</Card>
+
+<Card title="Order Information Needed" icon="info-circle">
+  - Order date and approximate time
+  - Products purchased
+  - Total amount paid
+  - Your account email
+</Card>
+
+## Data Privacy
+
+### Order Data Storage
+
+Your order information is stored securely:
+
+- Orders linked to your user account
+- Payment information not stored (not currently processed)
+- Product details preserved for history
+- Personal information handled per privacy policy
+
+<Note>
+Review the platform's privacy policy for details on how order data is used, stored, and shared with sellers.
+</Note>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Can't find my order">
+    - Ensure you're logged into the correct account
+    - Check if you completed checkout or just added to cart
+    - Verify payment was processed (when feature available)
+    - Contact support with order date and products
+  </Accordion>
+  
+  <Accordion title="Order shows wrong amount">
+    - Order total reflects prices at time of purchase
+    - Check for multiple quantities of same product
+    - Verify all items in order details
+    - Contact support if discrepancy persists
+  </Accordion>
+  
+  <Accordion title="Order status not updating">
+    - Status updates may be manual and delayed
+    - Contact seller directly for status
+    - Check email for seller communications
+    - Allow 24-48 hours for status changes
+  </Accordion>
+  
+  <Accordion title="Guest order - can't track">
+    - Guest orders have no tracking capability
+    - Create account and contact support to link order
+    - Save order confirmation for reference
+    - Register account for future purchases
+  </Accordion>
+</AccordionGroup>
+
+## Best Practices
+
+<Steps>
+  <Step title="Create Account Before Purchase">
+    Always register an account for proper order tracking
+  </Step>
+  
+  <Step title="Save Order Confirmation">
+    Screenshot or note order details immediately after purchase
+  </Step>
+  
+  <Step title="Monitor Email">
+    Watch for seller communications about your order (when available)
+  </Step>
+  
+  <Step title="Contact Sellers Proactively">
+    Don't wait for updates - reach out to sellers after ordering
+  </Step>
+  
+  <Step title="Keep Records">
+    Save receipts, screenshots, and correspondence for your records
+  </Step>
+</Steps>
+
+## Future Enhancements
+
+### Planned Order Tracking Features
+
+<CardGroup cols={2}>
+  <Card title="Order History Page" icon="clock-rotate-left">
+    Dedicated page showing all past orders
+  </Card>
+  
+  <Card title="Email Notifications" icon="envelope">
+    Automated order confirmation and status emails
+  </Card>
+  
+  <Card title="Real-time Status Updates" icon="rotate">
+    Live order status tracking
+  </Card>
+  
+  <Card title="Shipping Integration" icon="truck">
+    Direct integration with delivery services
+  </Card>
+</CardGroup>
+
+## Technical References
+
+<CardGroup cols={2}>
+  <Card title="Checkout Process" icon="credit-card" href="/buyers/checkout-process">
+    How orders are created
+  </Card>
+  
+  <Card title="Shopping Cart" icon="cart-shopping" href="/buyers/shopping-cart">
+    Managing items before purchase
+  </Card>
+</CardGroup>
+
+## Code References
+
+- **Order creation**: `php/checkout.php:29-52`
+- **Database schema**: Order tables structure
+- **Thank you page**: `gracias.html`
+- **Seller orders**: Would need new `php/obtener_pedidos.php`

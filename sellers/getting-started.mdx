@@ -1,0 +1,133 @@
+---
+title: 'Getting Started as a Seller'
+description: 'Start selling on Mis Compras marketplace and reach thousands of potential customers'
+icon: 'rocket'
+---
+
+## Welcome to Mis Compras Seller Platform
+
+Mis Compras is an e-commerce marketplace that connects sellers with buyers across various product categories. As a seller, you can publish products, manage your inventory, and track your sales performance all from your seller profile.
+
+<Note>
+You must have a registered account to start selling on Mis Compras. If you don't have an account yet, create one from the homepage.
+</Note>
+
+## Quick Start Guide
+
+<Steps>
+  <Step title="Create Your Account">
+    Register for a Mis Compras account with your email and password. Your account serves as both a buyer and seller account.
+  </Step>
+  
+  <Step title="Access Your Profile">
+    Once logged in, navigate to your profile page (`perfil.html`) where you can manage your personal information and products.
+    
+    Your profile displays:
+    - Personal information (name, email, registration date)
+    - Your published products
+    - Sales statistics and performance metrics
+  </Step>
+  
+  <Step title="Publish Your First Product">
+    Click the "Publicar nuevo producto" button to access the product publishing form. You'll need to provide:
+    - Product name
+    - Description
+    - Price (in USD)
+    - Product image
+    - Category selection
+  </Step>
+  
+  <Step title="Manage Your Listings">
+    From your profile, you can view, edit, or delete your published products. Each product card shows views, publication date, and quick action buttons.
+  </Step>
+</Steps>
+
+## Seller Profile Features
+
+Your seller profile (`perfil.html`) is your central dashboard for managing your business on Mis Compras. It includes:
+
+### Personal Information Section
+- **Name and Email**: Display your account information
+- **Registration Date**: Shows when you joined the platform
+- **User ID**: Your unique identifier on the platform
+- **Edit Profile**: Update your personal information with the edit button
+
+### Product Management
+- **Product Grid**: View all your published products in a clean card layout
+- **Product Counter**: Track how many products you have listed
+- **Quick Actions**: View, edit, or delete products directly from your profile
+
+### Statistics Dashboard
+
+Track your seller performance with real-time metrics:
+
+<CardGroup cols={3}>
+  <Card title="Total Views" icon="eye">
+    See how many times your products have been viewed by potential customers
+  </Card>
+  
+  <Card title="Sales Made" icon="shopping-cart">
+    Track the number of successful sales transactions
+  </Card>
+  
+  <Card title="Seller Rating" icon="star">
+    Monitor your seller rating (out of 5 stars) based on customer feedback
+  </Card>
+</CardGroup>
+
+## Authentication & Security
+
+<Warning>
+All seller actions require authentication. The platform checks for a valid user session stored in `localStorage.id_usuario`. If you're not logged in, you'll be redirected to the homepage.
+</Warning>
+
+The platform implements session-based authentication:
+- User ID is stored in browser's localStorage
+- Each API request includes the user ID for verification
+- You can log out using the "Cerrar sesión" button
+
+## Next Steps
+
+Now that you understand the basics, learn how to:
+
+<CardGroup cols={2}>
+  <Card title="Publish Products" icon="box" href="/sellers/publishing-products">
+    Learn how to create compelling product listings
+  </Card>
+  
+  <Card title="Manage Listings" icon="list-check" href="/sellers/managing-listings">
+    Edit, update, and optimize your product catalog
+  </Card>
+  
+  <Card title="Seller Profile" icon="user" href="/sellers/seller-profile">
+    Understand all profile features and statistics
+  </Card>
+</CardGroup>
+
+## Support & Best Practices
+
+<Info>
+**Pro Tip**: High-quality product images and detailed descriptions lead to better conversion rates. Take time to create comprehensive product listings.
+</Info>
+
+### Seller Guidelines
+- Provide accurate product descriptions
+- Use clear, high-resolution product images
+- Set competitive pricing
+- Respond to customer inquiries promptly
+- Maintain accurate inventory information
+
+### Getting Help
+
+If you encounter issues while selling on Mis Compras:
+- Check the documentation for common solutions
+- Review the API error messages for troubleshooting
+- Contact platform support through the "Acerca" page
+
+---
+
+Ready to start selling? Click the button below to publish your first product!
+
+<Card title="Start Selling Now" icon="plus" href="/sellers/publishing-products">
+  Create your first product listing and start earning
+</Card>
